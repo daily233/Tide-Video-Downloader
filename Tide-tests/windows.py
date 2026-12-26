@@ -16,7 +16,7 @@ ext = root / "Tide"
 assert not root.exists()
 version = json.loads(Path("Tide/manifest.json").read_text(encoding="utf8"))["version"]
 published = "--published" in sys.argv
-setup = Path("packages") / f"Tide-Video-Downloader-{version}-Setup.exe"
+setup = Path("packages") / ("previous.exe" if published else f"Tide-Video-Downloader-{version}-Setup.exe")
 key = r"Software\Google\Chrome\NativeMessagingHosts\com.daily233.tide"
 subprocess.run([str(setup), "/S"], check=True, timeout=90)
 with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
@@ -25,12 +25,6 @@ host = json.loads((root/"host.json").read_text())
 origin = host["allowed_origins"][0]
 assert json.loads((ext/"installed.json").read_text())["host"] == host["name"]
 manifest = ext / "manifest.json"
-if published:
-    # Keep the same extension id, simulate a previous updater-capable release.
-    old = json.loads(manifest.read_text(encoding="utf8"))
-    old["version"] = "2.1.99"
-    manifest.write_text(json.dumps(old),encoding="utf8")
-
 with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
     ctx = pw.chromium.launch_persistent_context(
         profile, channel="chromium", headless=True,
@@ -54,7 +48,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         p.goto(origin+"settings.html")
         p.get_by_text("检查并安装",exact=True).wait_for(timeout=10000)
         if published:
-            assert p.evaluate("chrome.runtime.getManifest().version") == "2.1.99"
+            assert p.evaluate("chrome.runtime.getManifest().version") == "2.2.0"
             p.get_by_text("检查并安装",exact=True).click()
             import time
             for _ in range(90):
@@ -115,7 +109,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
                   return [doc.querySelectorAll('input:checked').length,doc.querySelector('#list article:first-child.current input')?.checked,doc.querySelector('.current-tag')?.textContent]
                 }""")
                 if result and result[0]:break
-            print("Popup selection",result,flush=True)
+            print("Popup selection",json.dumps(result),flush=True)
             assert result==[1,True,"当前视频"],result
     finally:
         ctx.close()

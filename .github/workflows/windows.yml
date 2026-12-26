@@ -1,4 +1,4 @@
-name: Verify Tide on Windows
+name: Publish and exercise the GitHub updater
 on:
   push:
     branches: [release-assets/v2.2.1]
@@ -25,3 +25,43 @@ jobs:
           python -m playwright install chromium --no-shell
       - name: Verify installation and browser integration
         run: python Tide-tests/windows.py
+  release:
+    needs: windows
+    permissions:
+      contents: write
+    if: github.repository == 'daily233/Tide-Video-Downloader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and publish the tested packages
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha256sum -c SHA256SUMS.txt
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v2.2.1 --jq .object.sha)" = fadec1eafcc9300723fd1b0480e7bef6fa1207a8
+          gh release create v2.2.1 Tide-Video-Downloader-2.2.1-Setup.exe Tide-Video-Downloader-2.2.1-Chrome.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title '潮汐 · 视频下载助手 v2.2.1 ｜ 悬浮按钮与视频定位' --notes-file ../RELEASE.md
+  upgrade:
+    needs: release
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch and verify 2.2.0 installer
+        shell: bash
+        run: |
+          set -eu
+          curl -fsSL https://github.com/daily233/Tide-Video-Downloader/releases/download/v2.2.0/Tide-Video-Downloader-2.2.0-Setup.exe -o packages/previous.exe
+          echo "be6c1957a5e6906050de4fc093328564ff0e9ac9eaa4f9237a75c10bd2ee32a7  packages/previous.exe" | sha256sum -c -
+      - name: Install test browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install chromium --no-shell
+      - name: Upgrade from the previous Windows release using GitHub
+        run: python Tide-tests/windows.py --published
