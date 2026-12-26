@@ -1,0 +1,27 @@
+name: Verify Tide on Windows
+on:
+  push:
+    branches: [release-assets/v2.2.1]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check release hashes
+        shell: bash
+        run: cd packages && sha256sum -c SHA256SUMS.txt
+      - name: Test the native host
+        run: |
+          cd updater
+          go test -v ./...
+      - name: Install test browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install chromium --no-shell
+      - name: Verify installation and browser integration
+        run: python Tide-tests/windows.py
