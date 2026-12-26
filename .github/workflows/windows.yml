@@ -1,31 +1,11 @@
-name: Publish and exercise the GitHub updater
+name: Verify installed GitHub update in developer mode
 on:
   push:
     branches: [release-assets/v2.2.0]
 permissions:
   contents: read
 jobs:
-  release:
-    permissions:
-      contents: write
-    if: github.repository == 'daily233/Tide-Video-Downloader'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Verify and publish the tested packages
-        working-directory: packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          sha256sum -c SHA256SUMS.txt
-          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v2.2.0 --jq .object.sha)" = 6168bc49311cf329481b823746b79e04deb571cb
-          gh release create v2.2.0 Tide-Video-Downloader-2.2.0-Setup.exe Tide-Video-Downloader-2.2.0-Chrome.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title '潮汐 · 视频下载助手 v2.2.0 ｜ GitHub 自动更新' --notes-file ../RELEASE.md
   upgrade:
-    needs: release
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
