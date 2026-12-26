@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         p.goto(origin+"settings.html")
         p.get_by_text("检查并安装",exact=True).wait_for(timeout=10000)
         if published:
-            assert p.evaluate("chrome.runtime.getManifest().version") == "2.2.0"
+            assert p.evaluate("chrome.runtime.getManifest().version") == "2.2.1"
             p.get_by_text("检查并安装",exact=True).click()
             import time
             for _ in range(90):

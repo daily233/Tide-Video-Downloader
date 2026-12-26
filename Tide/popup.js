@@ -1,4 +1,4 @@
-let tab, s, player;
+let tab, s;
 const rows = new Map();
 function submit(tasks) {
   return chrome.runtime.sendMessage({ tasks }).then((ok) => {
@@ -25,13 +25,7 @@ function add(x) {
   const box = el("input", null, "", top);
   box.type = "checkbox";
   box.disabled = x.ext === "mpd";
-  const tile = el("div", x.ext.toUpperCase(), "tile", top);
-  if (web(x.poster)) {
-    const im = el("img", null, "", tile);
-    im.referrerPolicy = "no-referrer";
-    im.src = x.poster;
-    im.onerror = () => im.remove();
-  }
+  const preview = makePreview(top, x.ext);
   const info = el("div", null, "grow", top);
   const title = x.title || tab.title || "视频";
   el("strong", title, "cut", info);
@@ -40,6 +34,7 @@ function add(x) {
   let selected, variants;
   function update(y) {
     x = y;
+    preview.update(x, () => selected?.url || x.url);
     meta.textContent = [
       new URL(x.url).hostname,
       x.ext.toUpperCase(),
@@ -95,26 +90,7 @@ function add(x) {
         b.textContent = "选画质";
       }
     });
-  if (x.ext !== "mpd")
-    btn(line, "预览", async () => {
-      const v = $("video");
-      player?.destroy();
-      v.removeAttribute("src");
-      v.load();
-      if (isHls) {
-        const variant = selected || best(await playlist(x.url), s);
-        if (variant.separate) throw Error("不支持独立音轨");
-        if (!variant.parts) await playlist(variant.url);
-        player = new Hls({ enableWorker: false });
-        player.on(Hls.Events.ERROR, (_, d) => {
-          if (d.fatal) toast("当前视频无法预览");
-        });
-        player.loadSource(variant.url);
-        player.attachMedia(v);
-      } else v.src = x.url;
-      $("dialog").showModal();
-      v.play().catch(() => toast("请点击播放或检查视频格式"));
-    });
+  if (x.ext !== "mpd") btn(line, "预览", preview.open);
   btn(line, "复制", async () => {
     await navigator.clipboard.writeText(selected?.url || x.url);
     toast("已复制链接");
@@ -125,6 +101,7 @@ function add(x) {
       id: crypto.randomUUID(),
       url: selected?.url || x.url,
       title,
+      poster: x.poster,
       ext: x.ext,
       height: selected?.height || x.height,
       created: Date.now(),
@@ -133,14 +110,8 @@ function add(x) {
   }
   if (x.ext === "mpd") el("small", "DASH 仅支持复制地址", "", line);
   else btn(line, "↓ 下载", () => submit([job()]), "primary");
-  rows.set(x.url, { box, job, update, card, ext: x.ext });
+  rows.set(x.url, { box, job, update, card, preview, ext: x.ext });
 }
-$("dialog").onclose = () => {
-  player?.destroy();
-  $("video").removeAttribute("src");
-  $("video").load();
-};
-$("#close").onclick = () => $("dialog").close();
 async function main() {
   s = await settings();
   [tab] = await chrome.tabs.query({ currentWindow: true, active: true });
@@ -159,6 +130,7 @@ async function main() {
     const items = data.filter((x) => x.url === pinned || visible(x, s));
     for (const [url, r] of rows)
       if (!items.some((x) => x.url === url && x.ext === r.ext)) {
+        r.preview.dispose();
         r.card.remove();
         rows.delete(url);
       }

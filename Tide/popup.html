@@ -28,7 +28,9 @@
       ><button id="manager">下载管理 ↗</button>
     </footer>
     <dialog>
-      <video controls playsinline></video><button id="close">关闭预览</button>
+      <video controls playsinline muted preload="none"></video>
+      <p role="status" hidden></p>
+      <button id="close">关闭预览</button>
     </dialog>
     <div id="notice" role="status"></div>
     <script src="common.js"></script>
@@ -37,6 +39,8 @@
     <script src="vendor/m3u8-parser.min.js"></script>
     <script src="hls.js"></script>
     <script src="bili.js"></script>
+    <script src="dash.js"></script>
+    <script src="preview.js"></script>
     <script src="bili-popup.js"></script>
     <script src="update-panel.js"></script>
     <script src="focus.js"></script>

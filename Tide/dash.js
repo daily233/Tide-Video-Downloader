@@ -16,7 +16,7 @@ async function biliHeaders() {
     condition: {
       initiatorDomains: [chrome.runtime.id],
       requestDomains: biliDomains,
-      resourceTypes: ["xmlhttprequest"],
+      resourceTypes: ["xmlhttprequest", "media"],
       urlFilter: ".m4s",
     },
   };

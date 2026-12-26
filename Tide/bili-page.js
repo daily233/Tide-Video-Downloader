@@ -1,3 +1,10 @@
+function biliPoster() {
+  const src = document.querySelector?.('meta[property="og:image"]')?.content;
+  if (!src || src.length > 4096) return;
+  try {
+    return new URL(src, document.baseURI).href;
+  } catch {}
+}
 // Chrome may serve media from memory before the worker sees its headers.
 if (typeof PerformanceObserver !== "undefined") {
   const seen = new Set();
@@ -18,6 +25,7 @@ if (typeof PerformanceObserver !== "undefined") {
       chrome.runtime
         .sendMessage({
           resources: resources.slice(-40),
+          poster: biliPoster(),
           title: document.title.slice(0, 160),
         })
         .catch(() => {});
@@ -46,6 +54,7 @@ if (typeof PerformanceObserver !== "undefined") {
             is_drm: info.data.is_drm,
             drm_tech_type: info.data.drm_tech_type,
           },
+          poster: biliPoster(),
           title: document.title,
         })
         .catch(() => {});

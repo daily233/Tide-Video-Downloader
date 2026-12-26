@@ -79,7 +79,7 @@ function biliInfo(data, title) {
   }
   return tracks;
 }
-function mergeBili(data, tracks, frame = 0) {
+function mergeBili(data, tracks, frame = 0, poster) {
   let changed = false;
   for (const track of tracks) {
     const url = "https://www.bilibili.com/#tide-" + track.group;
@@ -96,6 +96,10 @@ function mergeBili(data, tracks, frame = 0) {
     }
     if (!row.frames?.includes(frame)) {
       row.frames = [...(row.frames || []), frame];
+      changed = true;
+    }
+    if (!row.poster && web(poster) && poster.length <= 4096) {
+      row.poster = poster;
       changed = true;
     }
     if (track.title && (!track.cached || !row.title)) {

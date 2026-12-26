@@ -5,6 +5,7 @@ with tempfile.TemporaryDirectory() as cases:
  fixture=pathlib.Path(cases)/'tracks.json'
  subprocess.run(['node','Tide-tests/detect.cjs',str(fixture)],check=True)
  tracks=json.loads(fixture.read_text())
+ for row in tracks: row.pop("poster", None)
 class Handler(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
  def __init__(self,*args):super().__init__(*args,directory='Tide')
@@ -41,8 +42,8 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as pw:
   p.goto(f'http://127.0.0.1:{server.server_port}/{name}.html')
  visit('popup')
  assert p.locator('article').count()==2
- assert p.locator('article').first.locator('button').is_disabled()
- p.locator('article').last.locator('button').click()
+ assert p.locator('article').first.get_by_role('button',name='合并下载 MP4').is_disabled()
+ p.locator('article').last.get_by_role('button',name='合并下载 MP4').click()
  try:
   with p.expect_download() as download:visit('manager')
   dest=str(base/'out.mp4')

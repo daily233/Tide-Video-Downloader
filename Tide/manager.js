@@ -220,6 +220,7 @@ const cards = new Map();
 function render() {
   for (const [id, c] of cards)
     if (!jobs.has(id)) {
+      c.preview?.dispose();
       c.remove();
       cards.delete(id);
     }
@@ -240,7 +241,16 @@ function render() {
       c.dataset.state = j.state;
       c.replaceChildren();
       const row = el("div", null, "row", c);
-      el("div", j.ext === "m3u8" ? "HLS" : j.ext.toUpperCase(), "tile", row);
+      if (j.url) {
+        c.preview ??= makePreview(row, j.ext);
+        row.append(c.preview.tile);
+        c.preview.update(
+          j,
+          () => j.url,
+          !["已暂停", "已取消", "失败"].includes(j.state),
+        );
+      } else
+        el("div", j.ext === "m3u8" ? "HLS" : j.ext.toUpperCase(), "tile", row);
       const info = el("div", null, "grow", row);
       el("strong", j.title, "cut", info);
       el("small", null, "", info);

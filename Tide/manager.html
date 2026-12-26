@@ -19,14 +19,21 @@
     <nav class="row" id="tabs"></nav>
     <section id="list"></section>
     <div id="empty">暂无任务</div>
+    <dialog>
+      <video controls playsinline muted preload="none"></video>
+      <p role="status" hidden></p>
+      <button id="close">关闭预览</button>
+    </dialog>
     <div id="notice" role="status"></div>
     <script src="common.js"></script>
     <script src="ui.js"></script>
     <script src="vendor/m3u8-parser.min.js"></script>
+    <script src="vendor/hls.min.js"></script>
     <script src="vendor/mux.min.js"></script>
     <script src="hls.js"></script>
     <script src="bili.js"></script>
     <script src="dash.js"></script>
+    <script src="preview.js"></script>
     <script src="manager.js"></script>
   </body>
 </html>

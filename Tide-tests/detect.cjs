@@ -101,8 +101,11 @@ run("background.js");
     },
   };
   vm.runInNewContext(fs.readFileSync("Tide/bili-page.js", "utf8"), {
+    URL,
     document: {
       title: "Test",
+      baseURI: origin,
+      querySelector: () => ({ content: "//example.org/poster.jpg" }),
       scripts: [
         { textContent: "window.__playinfo__=" + JSON.stringify(payload) + ";" },
       ],
@@ -121,6 +124,7 @@ run("background.js");
   await flush();
   const item = data.tab1[1];
   assert.equal(item.title, "Test");
+  assert.equal(item.poster, "https://example.org/poster.jpg");
   assert.equal(item.audio[0].codec, "AAC");
   assert.equal(item.video[0].height, 360);
   assert.equal(item.video.length, 1);

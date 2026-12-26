@@ -87,7 +87,7 @@
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["src"],
+    attributeFilter: ["src", "poster"],
   });
   scan();
 

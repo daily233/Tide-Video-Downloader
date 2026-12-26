@@ -40,8 +40,10 @@ async function get(url, signal, retries = 1, range, text = false) {
     }
   }
 }
-async function playlist(url, signal, retries) {
-  const [raw, base] = await get(url, signal, retries, null, true);
+async function playlist(url, signal, retries, readText) {
+  const [raw, base] = readText
+    ? await readText(url)
+    : await get(url, signal, retries, null, true);
   if (!raw.trim().startsWith("#EXTM3U")) throw Error("无效的播放列表");
   if (/^#EXT-X-(?:SESSION-)?KEY:(?!METHOD=NONE\s*$)/im.test(raw))
     throw Error("不支持加密视频");
@@ -89,7 +91,7 @@ async function playlist(url, signal, retries) {
       label: "原始画质",
       duration: m.segments.reduce((a, x) => a + x.duration, 0),
       init: init && part(init),
-      parts: m.segments.map(part),
+      parts: m.segments.map((s) => ({ ...part(s), duration: s.duration })),
     },
   ];
 }

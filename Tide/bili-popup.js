@@ -3,7 +3,7 @@ function addBili(x) {
     top = el("div", null, "row", card);
   const box = el("input", null, "", top);
   box.type = "checkbox";
-  el("div", "B 站", "tile", top);
+  const preview = makePreview(top, x.ext);
   const info = el("div", null, "grow", top);
   const title = el("strong", null, "cut", info);
   const meta = el("small", null, "", info);
@@ -37,6 +37,8 @@ function addBili(x) {
       eligible.find((v) => v.seen) ||
       eligible[0] ||
       vids.at(-1);
+    const sample = vids.findLast((v) => v.codec === "H.264") || vids.at(-1);
+    preview.update({ url: sample?.url, poster: x.poster }, () => video?.url);
     select.replaceChildren();
     for (const v of vids) {
       const label = [
@@ -54,7 +56,7 @@ function addBili(x) {
     box.disabled = download.disabled = !video || !audio;
     if (box.disabled) box.checked = false;
     meta.textContent = [
-      "CID " + x.cid,
+      "B 站 · CID " + x.cid,
       x.duration && duration(x.duration),
       video && audio ? "画面 + 声音" : video ? "仅检测到画面" : "仅检测到声音",
     ]
@@ -76,6 +78,7 @@ function addBili(x) {
       state: "等待中",
       ext: "dash",
       title: title.textContent,
+      poster: x.poster,
       height: video.height,
       url: video.url,
       video,
@@ -83,5 +86,5 @@ function addBili(x) {
     };
   }
   update(x);
-  rows.set(x.url, { box, job, update, card, ext: x.ext });
+  rows.set(x.url, { box, job, update, card, preview, ext: x.ext });
 }

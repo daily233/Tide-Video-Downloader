@@ -13,7 +13,7 @@ function record(id, item, clear = false, frame = 0) {
       s = await settings();
     const data = clear ? [] : (await session.get(key))[key] || [];
     if (item?.tracks) {
-      if (!mergeBili(data, item.tracks, frame)) return;
+      if (!mergeBili(data, item.tracks, frame, item.poster)) return;
     } else if (item) {
       const old = data.find((x) => x.url === item.url);
       item.frames = [...new Set([...(old?.frames || []), frame])];
@@ -43,7 +43,12 @@ chrome.webRequest.onBeforeRequest.addListener(
 );
 chrome.webRequest.onHeadersReceived.addListener(
   (d) => {
-    if (d.tabId < 0 || d.statusCode >= 300) return;
+    if (
+      d.tabId < 0 ||
+      d.statusCode >= 300 ||
+      d.initiator === "chrome-extension://" + chrome.runtime.id
+    )
+      return;
     const header = (k) =>
       d.responseHeaders.find((h) => h.name.toLowerCase() === k)?.value || "";
     const ext = format(d.url, header("content-type"));
@@ -97,7 +102,7 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
     if (!s.tab) return;
     if (m.bili && s.frameId === 0 && biliPage(s.url)) {
       const tracks = biliInfo(m.bili, m.title || "");
-      if (tracks.length) record(s.tab.id, { tracks });
+      if (tracks.length) record(s.tab.id, { tracks, poster: m.poster });
     }
     if (Array.isArray(m.resources) && s.frameId === 0 && biliPage(s.url)) {
       const tracks = m.resources
@@ -105,7 +110,7 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
         .map((u) => biliTrack(u))
         .filter(Boolean)
         .map((t) => ({ ...t, cached: true, title: m.title }));
-      if (tracks.length) record(s.tab.id, { tracks });
+      if (tracks.length) record(s.tab.id, { tracks, poster: m.poster });
     }
     if (m.scan)
       for (const v of m.scan.slice(0, 60)) {
