@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>下载管理 · 潮汐</title
+  ><link rel="stylesheet" href="style.css" />
+  <body class="manager">
+    <header class="row">
+      <img src="48.png" width="32" alt="" /><strong class="grow"
+        >潮汐 · 视频下载</strong
+      ><button id="options">设置</button>
+    </header>
+    <h1>下载管理 <span id="count"></span></h1>
+    <p>
+      HLS 或 B
+      站下载期间请保留此页，可切换到其他标签页。删除记录会保留本地文件。
+    </p>
+    <nav class="row" id="tabs"></nav>
+    <section id="list"></section>
+    <div id="empty">暂无任务</div>
+    <div id="notice" role="status"></div>
+    <script src="common.js"></script>
+    <script src="ui.js"></script>
+    <script src="vendor/m3u8-parser.min.js"></script>
+    <script src="vendor/mux.min.js"></script>
+    <script src="hls.js"></script>
+    <script src="bili.js"></script>
+    <script src="dash.js"></script>
+    <script src="manager.js"></script>
+  </body>
+</html>

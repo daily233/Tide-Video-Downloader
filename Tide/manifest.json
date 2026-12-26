@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "潮汐 · 视频下载助手",
+  "version": "2.1.0",
+  "minimum_chrome_version": "127",
+  "description": "检测网页视频，下载直链与未加密 HLS 点播，合并 B 站公开视频的音视频轨道。",
+  "permissions": [
+    "storage",
+    "downloads",
+    "webRequest",
+    "notifications",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "icons": {
+    "16": "16.png",
+    "48": "48.png",
+    "128": "128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "潮汐 · 当前页视频"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_page": "settings.html",
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "all_frames": true,
+      "js": ["content.js"]
+    },
+    {
+      "matches": [
+        "https://*.bilibili.com/video/*",
+        "https://*.bilibili.com/list/*"
+      ],
+      "js": ["bili-page.js"]
+    }
+  ]
+}

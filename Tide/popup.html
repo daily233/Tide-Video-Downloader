@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>当前页视频 · 潮汐</title
+  ><link rel="stylesheet" href="style.css" />
+  <body class="popup">
+    <header class="row">
+      <img src="48.png" width="32" alt="" /><strong class="grow"
+        >潮汐 · 视频下载</strong
+      ><button id="options">设置</button>
+    </header>
+    <div class="row">
+      <h1>发现视频 <span id="count"></span></h1>
+      <button id="batch" class="primary">下载所选</button>
+    </div>
+    <section id="list"></section>
+    <div id="empty">
+      <b>还没有发现视频</b>
+      <p>
+        刷新网页并播放视频，再打开插件。<br />小于设定大小的文件会自动隐藏。
+      </p>
+    </div>
+    <footer class="row">
+      <small>仅下载有权保存的内容</small
+      ><button id="manager">下载管理 ↗</button>
+    </footer>
+    <dialog>
+      <video controls playsinline></video><button id="close">关闭预览</button>
+    </dialog>
+    <div id="notice" role="status"></div>
+    <script src="common.js"></script>
+    <script src="ui.js"></script>
+    <script src="vendor/hls.min.js"></script>
+    <script src="vendor/m3u8-parser.min.js"></script>
+    <script src="hls.js"></script>
+    <script src="bili.js"></script>
+    <script src="bili-popup.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
