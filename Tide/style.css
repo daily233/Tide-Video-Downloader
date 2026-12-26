@@ -226,3 +226,13 @@ form button {
   margin-top: 16px;
   width: 100%;
 }
+.update-link {
+  width: 100%;
+  margin-top: 10px;
+  color: var(--accent);
+  background: var(--soft);
+}
+#updates p {
+  color: var(--ink);
+  font-weight: 600;
+}

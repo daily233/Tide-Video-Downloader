@@ -1,0 +1,9 @@
+{
+  "name": "com.daily233.tide",
+  "description": "Tide GitHub updater",
+  "path": "TideUpdater.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://hkkhgfhcfolohnlhlmcdkagdohlimeik/"
+  ]
+}

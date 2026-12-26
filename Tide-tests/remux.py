@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as pw:
  const store={tab1:TRACKS}
  Object.assign(chrome,{
  declarativeNetRequest:{updateSessionRules:async()=>{}},
- tabs:{query:async()=>[{id:1}]},runtime:{sendMessage:async m=>{localStorage.jobs=JSON.stringify(Object.fromEntries(m.tasks.map(j=>['job'+j.id,j])));return false}},
+ tabs:{query:async()=>[{id:1}]},runtime:{getManifest:()=>({version:"2.2.0"}),sendMessage:async m=>{localStorage.jobs=JSON.stringify(Object.fromEntries(m.tasks.map(j=>['job'+j.id,j])));return false}},
  storage:{session:{get:async()=>({...store,...JSON.parse(localStorage.jobs||'{}')}),set:async()=>{},remove:async()=>{}},local:{get:async s=>s||{},set:async()=>{},remove:async()=>{}},onChanged:{addListener(){}}},
  downloads:{download:async({url,filename})=>{const a=document.createElement('a');a.href=url;a.download=filename;a.click();return 1},search:async()=>[{state:'complete'}]},
  notifications:{create:async()=>{}}

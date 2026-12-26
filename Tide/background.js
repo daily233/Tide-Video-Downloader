@@ -1,5 +1,6 @@
 importScripts("common.js");
 importScripts("bili.js");
+importScripts("updates.js");
 let chain = Promise.resolve();
 function serial(fn) {
   chain = chain.then(fn).catch(console.warn);
@@ -106,6 +107,10 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
     return;
   }
   if (m.tasks) {
+    if (applyingUpdate && m.tasks.length) {
+      reply({ error: "正在更新，请稍后重试" });
+      return;
+    }
     serial(async () => {
       try {
         await session.set(

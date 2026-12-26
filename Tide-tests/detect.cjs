@@ -23,7 +23,14 @@ const data = {},
       local: { get: (d) => d },
       onChanged: event(),
     },
-    runtime: { onMessage: event(), getURL: () => "chrome-extension://demo/" },
+    alarms: { onAlarm: event() },
+    runtime: {
+      getManifest: () => ({ version: "2.2.0" }),
+      onInstalled: event(),
+      onStartup: event(),
+      onMessage: event(),
+      getURL: () => "chrome-extension://demo/",
+    },
   };
 const env = vm.createContext({ URL, console, chrome, importScripts: run });
 function run(file) {
@@ -119,7 +126,8 @@ run("background.js");
   assert.equal(item.video.length, 1);
   assert.equal(item.video[0].seen, true);
   assert(!env.biliTrack(make("998-1-30280", "bilivideo.com.invalid")));
-  if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(data.tab1));
+  if (process.argv[2])
+    fs.writeFileSync(process.argv[2], JSON.stringify(data.tab1));
   chrome.runtime.onMessage.fn(
     { resources: [make("500-1-30280"), make("500-1-100050")] },
     { frameId: 0, url: origin, tab: { id: 7 } },

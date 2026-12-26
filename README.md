@@ -8,7 +8,7 @@ Tide Video Downloader 是适用于桌面 Chrome 127+ 的 Manifest V3 扩展。�
 
 | 文件 | 用途 |
 | --- | --- |
-| `*-Setup.exe` | Windows 中文安装助手，按当前用户安装，可从系统设置卸载。未进行代码签名。 |
+| `*-Setup.exe` | Windows 10/11 x64 中文安装和更新助手，按当前用户安装，可从系统设置卸载。未进行代码签名。 |
 | `*-Chrome.zip` | Windows、macOS 或 Linux。解压到长期保留的文件夹。 |
 | `SHA256SUMS.txt` | 核对上述两个文件的 SHA-256 值。 |
 
@@ -20,13 +20,26 @@ Tide Video Downloader 是适用于桌面 Chrome 127+ 的 Manifest V3 扩展。�
 
 更新前请完成下载任务。在原目录覆盖更新后点击「重新加载」。如果改用不同目录，请先停用旧版。卸载时先在 Chrome 中移除扩展，再卸载 Windows 安装助手或删除解压目录。已下载的视频会保留。
 
+## GitHub 自动更新
+
+**首次升级到 2.2.0** 请先完成下载、停用 2.1 旧版，运行 Setup.exe 并重新加载上述 Tide 目录。2.2 起使用固定扩展 ID，旧版设置和历史不会自动迁移。无需修改系统策略。
+
+- 在「设置 → 软件更新」选择自动检查并安装、仅提醒或关闭自动检查。Windows 安装版默认自动安装。纯 ZIP 和源码版仅检查和提醒。
+- Chrome 运行时，约每 12 小时检查本仓库的最新正式版。下载中、暂停或合并中的任务会使升级延后，约每 15 分钟复查。升级后自动重载扩展，已有视频页面请刷新。
+- 更新助手仅替换扩展文件。不会自动运行发布附件中的 EXE。更新助手本身、需要新增权限的版本需手动运行新版安装程序。Windows 系统的应用列表显示安装助手版本，实际扩展版本见插件设置。
+- 需要回退时，先关闭 Chrome，将安装目录下的 Tide 改名保留，再把 Tide.previous 改名为 Tide。打开 Chrome 后关闭自动更新，避免再次安装该版本。请不要将个人文件放入这两个目录。
+
+### 来源与权限
+
+使用 alarms 定时检查，使用 nativeMessaging 与当前用户注册的 com.daily233.tide 通信。更新助手只接受固定来源的版本请求，独立查询 daily233/Tide-Video-Downloader 的 GitHub Release，下载版本对应的 Chrome.zip。GitHub 会收到普通的 API 与附件请求，不传输视频地址、历史或登录信息。助手验证 GitHub 提供的 SHA-256、大小、文件路径、扩展标识和版本，在临时目录准备文件。校验依赖 GitHub 账号和发布渠道的安全性，不等同于独立代码签名。
+
 ## 范围与权限
 
 仅用于你有权下载的内容。不支持 DRM、直播或解锁受限画质。部分站点使用短期地址、登录校验或特殊编码，可能导致下载失败。扩展需要访问网页与跨域媒体，使用本地存储和下载接口。具体权限、配置与故障排查见[使用说明](Tide/README.md)。
 
 ## 从源码构建
 
-在项目根目录执行以下命令。需要 Python 3.9+ 和 NSIS 3，确保 makensis 在 PATH 中。输出位于 dist 目录。
+在项目根目录执行以下命令。需要 Python 3.9+、Go 1.23+ 和 NSIS 3，确保 go 和 makensis 在 PATH 中。输出位于 dist 目录。
 
 ```sh
 python3 build.py
@@ -40,7 +53,9 @@ python3 build.py
 
 ```sh
 node Tide-tests/detect.cjs
+node Tide-tests/updates.cjs
+(cd updater && go test ./...)
 python3 Tide-tests/remux.py
 ```
 
-测试使用模拟扩展接口和本地生成的媒体，检查检测、去重、分集隔离、分段请求及 MP4 双轨解码。尚未在 Windows 上运行安装助手，也未完成真实 B 站页面上的端到端验证。
+测试使用模拟扩展接口和本地生成的媒体，检查检测、去重、分集隔离、分段请求及 MP4 双轨解码。Windows 集成测试见 Tide-tests/windows.py，使用隔离的 GitHub Actions 测试机。未完成真实 B 站页面上的端到端验证。

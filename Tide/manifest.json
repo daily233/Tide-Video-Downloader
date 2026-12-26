@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "潮汐 · 视频下载助手",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "minimum_chrome_version": "127",
   "description": "检测网页视频，下载直链与未加密 HLS 点播，合并 B 站公开视频的音视频轨道。",
   "permissions": [
@@ -9,7 +9,9 @@
     "downloads",
     "webRequest",
     "notifications",
-    "declarativeNetRequestWithHostAccess"
+    "declarativeNetRequestWithHostAccess",
+    "alarms",
+    "nativeMessaging"
   ],
   "host_permissions": ["http://*/*", "https://*/*"],
   "icons": {
@@ -38,5 +40,6 @@
       ],
       "js": ["bili-page.js"]
     }
-  ]
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjTkyfheUrkkdThO87J//HaMb8RiVegw4TpmoKvUbxIt5DR6h7I0hhh6v0at1654MZQJGDWoA7bYIDpudqDv8BGCjlBj8WuyjONqBPFFXF53Qws867YojBdwZ1Lk7PZTJMXqkz1EZ9QHG0hvLUKNQefFtEDVIbfV1p5H7jGbC4/D54z9I+CoSr7L1tx0ikRw6NpvEVBKzSJz4JHuoMxdVKea2I382/pbzIKy4qkF54MisJHz0yqm6hpPjDFGiUXjiMMGFWOmX53qZrlGXTJzOkLtsbhoObekVbtZ+I2aA6bvsudaW6ijARDTDXRT0/3nDtvn5vaF5e/NyUNF0Ts2ajwIDAQAB"
 }

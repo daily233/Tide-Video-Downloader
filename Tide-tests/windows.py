@@ -1,0 +1,75 @@
+"""Run only on a clean Windows CI runner, before or after publishing."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import winreg
+from playwright.sync_api import sync_playwright
+
+if os.getenv("GITHUB_ACTIONS") != "true":
+    raise SystemExit("This test installs and uninstalls Tide on disposable Windows CI only.")
+
+root = Path(os.environ["LOCALAPPDATA"]) / "Tide-Video-Downloader"
+ext = root / "Tide"
+assert not root.exists()
+version = json.loads(Path("Tide/manifest.json").read_text(encoding="utf8"))["version"]
+published = "--published" in sys.argv
+setup = Path("packages") / f"Tide-Video-Downloader-{version}-Setup.exe"
+key = r"Software\Google\Chrome\NativeMessagingHosts\com.daily233.tide"
+subprocess.run([str(setup), "/S"], check=True, timeout=90)
+with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
+    assert Path(winreg.QueryValueEx(k, "")[0]) == root / "host.json"
+host = json.loads((root/"host.json").read_text())
+origin = host["allowed_origins"][0]
+assert json.loads((ext/"installed.json").read_text())["host"] == host["name"]
+manifest = ext / "manifest.json"
+if published:
+    # Keep the same extension id, simulate a previous updater-capable release.
+    old = json.loads(manifest.read_text(encoding="utf8"))
+    old["version"] = "2.1.99"
+    manifest.write_text(json.dumps(old),encoding="utf8")
+
+with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
+    ctx = pw.chromium.launch_persistent_context(
+        profile, channel="chromium", headless=True,
+        args=[f"--disable-extensions-except={ext}", f"--load-extension={ext}"],
+        ignore_default_args=["--disable-extensions"])
+    try:
+        sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker",timeout=20000)
+        print("Worker:",sw.url)
+        assert sw.url == origin+"background.js"
+        p = ctx.new_page()
+        p.goto(origin+"settings.html")
+        p.get_by_text("检查并安装",exact=True).wait_for(timeout=10000)
+        if published:
+            assert p.evaluate("chrome.runtime.getManifest().version") == "2.1.99"
+            p.get_by_text("检查并安装",exact=True).click()
+            import time
+            for _ in range(90):
+                if json.loads(manifest.read_text(encoding="utf8"))["version"]==version:
+                    break
+                time.sleep(1)
+            else:
+                raise RuntimeError(p.locator("#updates").inner_text())
+            time.sleep(3)
+            fresh=ctx.new_page()
+            fresh.goto(origin+"settings.html")
+            assert fresh.evaluate("chrome.runtime.getManifest().version")==version
+            assert (root/"Tide.previous"/"manifest.json").exists()
+            print("Automatic upgrade from GitHub and extension reload verified")
+        else:
+            reply=p.evaluate("""async version=>chrome.runtime.sendNativeMessage('com.daily233.tide',{action:'install',version})""",version)
+            assert reply=={"version":version},reply
+            print("Chrome native messaging verified")
+    finally:
+        ctx.close()
+subprocess.run([str(root/"Uninstall.exe"),"/S","_?="+str(root)],check=True,timeout=45)
+assert not manifest.exists()
+try:
+    winreg.OpenKey(winreg.HKEY_CURRENT_USER,key)
+except FileNotFoundError:
+    print("Uninstall verified")
+else:
+    raise AssertionError("Native host still registered")
