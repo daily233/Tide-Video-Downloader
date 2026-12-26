@@ -1,0 +1,2 @@
+61cbb3b44c9c87ffe02040536dc0b9be4c7c7d936f5c995465aac43968be402d  Tide-Video-Downloader-2.1.0-Chrome.zip
+548136504ed78f7c3030c06185a877ba48b3864077606f3b14e8df2f3ac3ff73  Tide-Video-Downloader-2.1.0-Setup.exe
