@@ -22,6 +22,8 @@ Tide Video Downloader 是适用于桌面 Chrome 127+ 的 Manifest V3 扩展。�
 
 ## GitHub 自动更新
 
+**请保持 Chrome 的开发者模式开启。** 若关闭此开关，浏览器可能在重新加载时停用未上架的扩展。此时重新开启开发者模式并启用潮汐，必要时重新加载安装目录。
+
 **首次升级到 2.2.0** 请先完成下载、停用 2.1 旧版，运行 Setup.exe 并重新加载上述 Tide 目录。2.2 起使用固定扩展 ID，旧版设置和历史不会自动迁移。无需修改系统策略。
 
 - 在「设置 → 软件更新」选择自动检查并安装、仅提醒或关闭自动检查。Windows 安装版默认自动安装。纯 ZIP 和源码版仅检查和提醒。
@@ -58,4 +60,4 @@ node Tide-tests/updates.cjs
 python3 Tide-tests/remux.py
 ```
 
-测试使用模拟扩展接口和本地生成的媒体，检查检测、去重、分集隔离、分段请求及 MP4 双轨解码。Windows 集成测试见 Tide-tests/windows.py，使用隔离的 GitHub Actions 测试机。未完成真实 B 站页面上的端到端验证。
+测试使用模拟扩展接口和本地生成的媒体，检查检测、去重、分集隔离、分段请求及 MP4 双轨解码。Windows 集成测试见 Tide-tests/windows.py，已在隔离的 Windows 测试机验证[安装与通信](https://github.com/daily233/Tide-Video-Downloader/actions/runs/51955040404)及[从模拟旧版拉取正式包并重载](https://github.com/daily233/Tide-Video-Downloader/actions/runs/51955597490)。未完成真实 B 站页面上的端到端验证。

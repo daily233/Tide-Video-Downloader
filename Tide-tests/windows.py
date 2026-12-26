@@ -34,12 +34,22 @@ if published:
 with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
     ctx = pw.chromium.launch_persistent_context(
         profile, channel="chromium", headless=True,
-        args=[f"--disable-extensions-except={ext}", f"--load-extension={ext}"],
+        args=[f"--load-extension={ext}"],
         ignore_default_args=["--disable-extensions"])
     try:
         sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker",timeout=20000)
         print("Worker:",sw.url)
         assert sw.url == origin+"background.js"
+        # Windows protects the developer-mode preference. Use the visible
+        # toggle in this disposable test profile, exactly as in the guide.
+        extensions=ctx.new_page()
+        extensions.goto("chrome://extensions/")
+        extensions.locator("#devMode").wait_for(timeout=10000)
+        dev="async()=> (await chrome.developerPrivate.getProfileConfiguration()).inDeveloperMode"
+        if not extensions.evaluate(dev):
+            extensions.locator("#devMode").click(timeout=5000)
+            extensions.wait_for_function(dev,timeout=5000)
+        print("Developer mode enabled",extensions.evaluate(dev),flush=True)
         p = ctx.new_page()
         p.goto(origin+"settings.html")
         p.get_by_text("检查并安装",exact=True).wait_for(timeout=10000)
@@ -53,7 +63,13 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
                 time.sleep(1)
             else:
                 raise RuntimeError(p.locator("#updates").inner_text())
-            time.sleep(3)
+            p2=ctx.new_page()
+            p2.goto("chrome://extensions/")
+            for _ in range(12):
+                p2.wait_for_timeout(1000)
+                info=p2.evaluate("""async()=> (await chrome.developerPrivate.getExtensionsInfo()).filter(x=>x.id==='hkkhgfhcfolohnlhlmcdkagdohlimeik').map(x=>[x.state,x.version,x.disableReasons,x.manifestErrors,x.runtimeErrors.map(e=>e.message)])""")
+                print("Reload state", info, flush=True)
+                if info and info[0][0]=="ENABLED" and info[0][1]==version:break
             fresh=ctx.new_page()
             fresh.goto(origin+"settings.html")
             assert fresh.evaluate("chrome.runtime.getManifest().version")==version
