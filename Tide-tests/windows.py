@@ -32,10 +32,6 @@ if published:
     manifest.write_text(json.dumps(old),encoding="utf8")
 
 with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
-    # Model a user loading unpacked in developer mode on this temporary profile.
-    prefs = Path(profile)/"Default"
-    prefs.mkdir()
-    (prefs/"Preferences").write_text(json.dumps({"extensions":{"ui":{"developer_mode":True}}}))
     ctx = pw.chromium.launch_persistent_context(
         profile, channel="chromium", headless=True,
         args=[f"--load-extension={ext}"],
@@ -44,6 +40,16 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker",timeout=20000)
         print("Worker:",sw.url)
         assert sw.url == origin+"background.js"
+        # Windows protects the developer-mode preference. Use the visible
+        # toggle in this disposable test profile, exactly as in the guide.
+        extensions=ctx.new_page()
+        extensions.goto("chrome://extensions/")
+        extensions.locator("#devMode").wait_for(timeout=10000)
+        dev="async()=> (await chrome.developerPrivate.getProfileConfiguration()).inDeveloperMode"
+        if not extensions.evaluate(dev):
+            extensions.locator("#devMode").click(timeout=5000)
+            extensions.wait_for_function(dev,timeout=5000)
+        print("Developer mode enabled",extensions.evaluate(dev),flush=True)
         p = ctx.new_page()
         p.goto(origin+"settings.html")
         p.get_by_text("检查并安装",exact=True).wait_for(timeout=10000)
