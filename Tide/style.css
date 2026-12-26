@@ -236,3 +236,16 @@ form button {
   color: var(--ink);
   font-weight: 600;
 }
+article.current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--soft);
+}
+.current-tag {
+  font-size: 11px;
+  display: block;
+  color: var(--accent);
+}
+#focusHint:not([hidden]) {
+  display: block;
+  margin: 0 0 10px;
+}

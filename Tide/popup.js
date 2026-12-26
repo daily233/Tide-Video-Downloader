@@ -148,8 +148,15 @@ async function main() {
     $("#empty p").textContent =
       "请刷新 B 站视频页，播放几秒或切换一次画质。若仍为空，请检查扩展的网站访问权限。";
   const key = "tab" + tab.id;
+  const focusKey = "focus" + tab.id;
+  const hint = (await session.get(focusKey))[focusKey];
+  if (hint) await session.remove(focusKey);
+  const focus = hint && Date.now() - hint.time < 10000 ? hint : null;
+  let pinned,
+    selectedOnce = false;
   function render(data = []) {
-    const items = data.filter((x) => visible(x, s));
+    pinned ??= findCurrent(data, focus)?.url;
+    const items = data.filter((x) => x.url === pinned || visible(x, s));
     for (const [url, r] of rows)
       if (!items.some((x) => x.url === url && x.ext === r.ext)) {
         r.card.remove();
@@ -158,6 +165,20 @@ async function main() {
     for (const x of items) {
       if (rows.has(x.url)) rows.get(x.url).update(x);
       else add(x);
+    }
+    const current = rows.get(pinned);
+    $("#focusHint").hidden = !focus || !!current;
+    if (current) {
+      if (!current.card.classList.contains("current")) {
+        current.card.classList.add("current");
+        const tag = el("b", "当前视频", "current-tag");
+        current.card.querySelector("strong").before(tag);
+        $("#list").prepend(current.card);
+      }
+      if (!current.box.disabled && !selectedOnce) {
+        current.box.checked = true;
+        selectedOnce = true;
+      }
     }
     $("#count").textContent = items.length;
     $("#empty").hidden = !!items.length;

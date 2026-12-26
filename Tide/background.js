@@ -6,16 +6,17 @@ function serial(fn) {
   chain = chain.then(fn).catch(console.warn);
   return chain;
 }
-function record(id, item, clear = false) {
+function record(id, item, clear = false, frame = 0) {
   if (id < 0) return;
   serial(async () => {
     const key = "tab" + id,
       s = await settings();
     const data = clear ? [] : (await session.get(key))[key] || [];
     if (item?.tracks) {
-      if (!mergeBili(data, item.tracks)) return;
+      if (!mergeBili(data, item.tracks, frame)) return;
     } else if (item) {
       const old = data.find((x) => x.url === item.url);
+      item.frames = [...new Set([...(old?.frames || []), frame])];
       if (old) {
         if (!item.ext) item.ext = old.ext;
         Object.assign(old, item);
@@ -25,7 +26,7 @@ function record(id, item, clear = false) {
         data.splice(100);
       }
     }
-    await session.set({ [key]: data });
+    await session.set({ [key]: data, ...(clear && { ["focus" + id]: null }) });
     const count = data.filter((x) => visible(x, s)).length;
     await chrome.action.setBadgeText({
       tabId: id,
@@ -57,12 +58,22 @@ chrome.webRequest.onHeadersReceived.addListener(
         : header("content-length"),
     );
     if (t) {
-      record(d.tabId, {
-        tracks: [{ ...t, seen: true, ...(size && { size }) }],
-      });
+      record(
+        d.tabId,
+        {
+          tracks: [{ ...t, seen: true, ...(size && { size }) }],
+        },
+        false,
+        d.frameId,
+      );
       return;
     }
-    record(d.tabId, { url: d.url, ext, ...(size && { size }) });
+    record(
+      d.tabId,
+      { url: d.url, ext, ...(size && { size }) },
+      false,
+      d.frameId,
+    );
   },
   {
     urls: ["http://*/*", "https://*/*"],
@@ -71,7 +82,7 @@ chrome.webRequest.onHeadersReceived.addListener(
   ["responseHeaders"],
 );
 chrome.tabs.onRemoved.addListener((id) =>
-  serial(() => session.remove("tab" + id)),
+  serial(() => session.remove(["tab" + id, "focus" + id])),
 );
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.min)
@@ -101,9 +112,22 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
         if (!web(v.url) || v.url.length > 8192 || /\.m4s(?:\?|$)/i.test(v.url))
           continue;
         const ext = format(v.url, v.mime);
-        record(s.tab.id, { ...v, ext });
+        record(s.tab.id, { ...v, ext }, false, s.frameId);
       }
-    if (m.open && s.tab.active) chrome.action.openPopup().catch(console.warn);
+    if (m.open && s.tab.active) {
+      serial(async () => {
+        const key = "focus" + s.tab.id;
+        await session.set({
+          [key]: { ...m.focus, frame: s.frameId, time: Date.now() },
+        });
+        try {
+          await chrome.action.openPopup({ windowId: s.tab.windowId });
+        } catch (error) {
+          await session.remove(key);
+          console.warn(error);
+        }
+      });
+    }
     return;
   }
   if (m.tasks) {

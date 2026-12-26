@@ -36,6 +36,12 @@ async function init() {
     }
     f.value = s[key];
   }
+  const toggle = form.elements.namedItem("float");
+  toggle.onchange = () => local.set({ float: toggle.checked });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.float)
+      toggle.checked = changes.float.newValue ?? true;
+  });
   el("button", "保存设置", "primary", form);
   form.onsubmit = async (e) => {
     e.preventDefault();

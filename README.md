@@ -20,6 +20,12 @@ Tide Video Downloader 是适用于桌面 Chrome 127+ 的 Manifest V3 扩展。�
 
 更新前请完成下载任务。在原目录覆盖更新后点击「重新加载」。如果改用不同目录，请先停用旧版。卸载时先在 Chrome 中移除扩展，再卸载 Windows 安装助手或删除解压目录。已下载的视频会保留。
 
+## 视频悬浮入口
+
+- 鼠标移到视频上，点「↓ 下载」。当前视频会置顶、标亮并自动勾选，点击「下载所选」开始下载。通过工具栏打开列表时不预选。
+- 按 Esc 临时隐藏。点击右侧「×」会在所有页面关闭悬浮按钮，刷新也不会重新出现。在设置中打开「视频悬浮入口」即可立即恢复。
+- 对于多分集或分轨视频，插件根据媒体地址、分集编号、所在播放器框架和时长定位。缺少音轨时会等待配对，无法唯一定位时请手动勾选。更新后请刷新已有网页。
+
 ## GitHub 自动更新
 
 **请保持 Chrome 的开发者模式开启。** 若关闭此开关，浏览器可能在重新加载时停用未上架的扩展。此时重新开启开发者模式并启用潮汐，必要时重新加载安装目录。
@@ -55,6 +61,8 @@ python3 build.py
 
 ```sh
 node Tide-tests/detect.cjs
+node Tide-tests/focus.cjs
+python3 Tide-tests/float.py
 node Tide-tests/updates.cjs
 (cd updater && go test ./...)
 python3 Tide-tests/remux.py

@@ -79,6 +79,44 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
             reply=p.evaluate("""async version=>chrome.runtime.sendNativeMessage('com.daily233.tide',{action:'install',version})""",version)
             assert reply=={"version":version},reply
             print("Chrome native messaging verified")
+            # Verify the actual content script, worker and toolbar popup together.
+            fixture=ctx.new_page()
+            fixture.set_default_timeout(8000)
+            fixture.route("https://tide.test/*",lambda route:route.fulfill(
+                content_type="text/html",body="""
+                <title>Tide test</title>
+                <video width="400" height="200" preload="none" src="/one.mp4"></video>
+                <video width="400" height="200" preload="none" src="/two.mp4"></video>"""))
+            fixture.goto("https://tide.test/fixture")
+            fixture.bring_to_front()
+            fixture.wait_for_timeout(500)
+            first=fixture.locator("video").first
+            second=fixture.locator("video").last
+            floating=fixture.locator("[data-tide-float]")
+            first.hover()
+            floating.click(position={"x":65,"y":12})
+            p.wait_for_function("async()=> (await chrome.storage.local.get('float')).float===false",timeout=5000)
+            fixture.reload()
+            fixture.wait_for_timeout(500)
+            second.hover()
+            assert floating.count()==0
+            p.bring_to_front()
+            p.locator('[name="float"]').check()
+            p.wait_for_function("async()=> (await chrome.storage.local.get('float')).float===true",timeout=5000)
+            fixture.bring_to_front()
+            first.hover()
+            floating.click(position={"x":20,"y":12})
+            for _ in range(25):
+                fixture.wait_for_timeout(200)
+                result=p.evaluate("""()=>{
+                  const view=chrome.extension.getViews({type:"popup"})[0];
+                  if(!view)return null;
+                  const doc=view.document;
+                  return [doc.querySelectorAll('input:checked').length,doc.querySelector('#list article:first-child.current input')?.checked,doc.querySelector('.current-tag')?.textContent]
+                }""")
+                if result and result[0]:break
+            print("Popup selection",result,flush=True)
+            assert result==[1,True,"当前视频"],result
     finally:
         ctx.close()
 subprocess.run([str(root/"Uninstall.exe"),"/S","_?="+str(root)],check=True,timeout=45)
