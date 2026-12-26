@@ -43,9 +43,15 @@ Tide Video Downloader 是适用于桌面 Chrome 127+ 的 Manifest V3 扩展。�
 - 更新助手仅替换扩展文件。不会自动运行发布附件中的 EXE。更新助手本身、需要新增权限的版本需手动运行新版安装程序。Windows 系统的应用列表显示安装助手版本，实际扩展版本见插件设置。
 - 需要回退时，先关闭 Chrome，将安装目录下的 Tide 改名保留，再把 Tide.previous 改名为 Tide。打开 Chrome 后关闭自动更新，避免再次安装该版本。请不要将个人文件放入这两个目录。
 
+### 检查更新时出现 403
+
+从 2.3.1 起，扩展和 Windows 更新助手在 GitHub 版本接口返回 403、429 或无法连接时，会尝试读取本仓库最新正式版的 SHA256SUMS.txt。版本、文件名或校验值不匹配时停止安装。若 GitHub 附件也无法访问，请检查网络后再试。
+
+旧版 Windows 用户遇到 403 时，请完成下载任务并关闭 Chrome，运行新版 Setup.exe 覆盖安装一次，再打开 Chrome。无需卸载。扩展自动升级只替换 Tide 目录，无法更新本机的 TideUpdater.exe。ZIP 用户仍需手动覆盖文件并重新加载。
+
 ### 来源与权限
 
-使用 alarms 定时检查，使用 nativeMessaging 与当前用户注册的 com.daily233.tide 通信。更新助手只接受固定来源的版本请求，独立查询 daily233/Tide-Video-Downloader 的 GitHub Release，下载版本对应的 Chrome.zip。GitHub 会收到普通的 API 与附件请求，不传输视频地址、历史或登录信息。助手验证 GitHub 提供的 SHA-256、大小、文件路径、扩展标识和版本，在临时目录准备文件。校验依赖 GitHub 账号和发布渠道的安全性，不等同于独立代码签名。
+使用 alarms 定时检查，使用 nativeMessaging 与当前用户注册的 com.daily233.tide 通信。更新助手只接受固定来源的版本请求，独立查询 daily233/Tide-Video-Downloader 的 GitHub Release，下载版本对应的 Chrome.zip。GitHub 会收到普通的 API 与附件请求，不传输视频地址、历史或登录信息。助手验证 GitHub 提供的 SHA-256、大小（备用方式使用附件响应长度）、文件路径、扩展标识和版本，在临时目录准备文件。校验依赖 GitHub 账号和发布渠道的安全性，不等同于独立代码签名。
 
 ## 范围与权限
 

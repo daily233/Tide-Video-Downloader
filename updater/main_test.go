@@ -103,3 +103,73 @@ func TestUpdate(t *testing.T) {
 		t.Fatal("downgrade accepted")
 	}
 }
+
+func TestReleaseFallback(t *testing.T) {
+	saved := client.Transport
+	defer func() { client.Transport = saved }()
+	const version = "2.3.1"
+	const name = "Tide-Video-Downloader-" + version + "-Chrome.zip"
+	body := []byte("test update")
+	entry := fmt.Sprintf("%x  %s\r\n", sha256.Sum256(body), name)
+	for _, tc := range []struct {
+		title  string
+		status int
+		sums   string
+		wantOK bool
+	}{
+		{"forbidden", 403, entry, true},
+		{"limited", 429, entry, true},
+		{"outage", 503, entry, true},
+		{"invalid metadata", 200, entry, false},
+		{"ambiguous", 403, entry + entry, false},
+		{"wrong version", 403, strings.Replace(entry, version, "9.9.9", 1), false},
+		{"invalid hash", 403, strings.Repeat("0", 64) + "  " + name, false},
+		{"empty response", 403, "", false},
+	} {
+		t.Run(tc.title, func(t *testing.T) {
+			client.Transport = transport(func(r *http.Request) (*http.Response, error) {
+				status, data := 200, body
+				switch r.URL.String() {
+				case "https://api.github.com/repos/" + repo + "/releases/latest":
+					status, data = tc.status, []byte("{}")
+				case "https://github.com/" + repo + "/releases/latest/download/SHA256SUMS.txt":
+					if tc.status == 200 {
+						t.Fatal("invalid metadata must not trigger fallback")
+					}
+					data = []byte(tc.sums)
+				case "https://github.com/" + repo + "/releases/download/v" + version + "/" + name:
+				default:
+					t.Fatal("unexpected endpoint", r.URL)
+				}
+				return &http.Response{StatusCode: status, Body: io.NopCloser(bytes.NewReader(data)), ContentLength: int64(len(data))}, nil
+			})
+			got, err := getPackage(version)
+			if (err == nil) != tc.wantOK || (tc.wantOK && !bytes.Equal(got, body)) {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+// Opt in to checking the published ZIP via the real release attachment endpoint.
+func TestPublishedFallback(t *testing.T) {
+	version := os.Getenv("TIDE_TEST_RELEASE")
+	if version == "" {
+		t.Skip("requires published release")
+	}
+	saved := client.Transport
+	defer func() { client.Transport = saved }()
+	client.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host == "api.github.com" {
+			return &http.Response{StatusCode: 403, Body: http.NoBody}, nil
+		}
+		return http.DefaultTransport.RoundTrip(r)
+	})
+	data, err := getPackage(version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := zip.NewReader(bytes.NewReader(data), int64(len(data))); err != nil {
+		t.Fatal(err)
+	}
+}

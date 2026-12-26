@@ -36,7 +36,7 @@
 
 ## 权限与隐私
 
-alarms 用于定时检查 GitHub 最新正式版，nativeMessaging 用于 Windows 安装版与本机更新助手通信。只从 daily233/Tide-Video-Downloader 获取扩展更新。默认每 12 小时检查，下载期间暂缓自动升级。设置中可关闭自动检查。
+alarms 用于定时检查 GitHub 最新正式版，nativeMessaging 用于 Windows 安装版与本机更新助手通信。只从 daily233/Tide-Video-Downloader 获取扩展更新。默认每 12 小时检查，下载期间暂缓自动升级。设置中可关闭自动检查。2.3.1 起，若 GitHub API 返回 403 或无法连接，会改读正式版附件中的校验清单。旧版 Windows 用户遇到 403 时请运行新版 Setup.exe 覆盖安装一次，以便同步更新本机助手。
 
 新增 declarativeNetRequestWithHostAccess 权限。预览或下载 B 站轨道时，插件为自身发往指定 B 站媒体域名的 .m4s 请求设置 B 站来源页标头，不修改网页请求，不携带登录凭据。插件读取普通视频页内嵌播放信息和资源加载记录，以补充网络检测。
 

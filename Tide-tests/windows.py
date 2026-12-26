@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         p.goto(origin+"settings.html")
         p.get_by_text("检查并安装",exact=True).wait_for(timeout=10000)
         if published:
-            assert p.evaluate("chrome.runtime.getManifest().version") == "2.2.1"
+            assert p.evaluate("chrome.runtime.getManifest().version") == "2.3.0"
             p.get_by_text("检查并安装",exact=True).click()
             import time
             for _ in range(90):
@@ -73,6 +73,18 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
             reply=p.evaluate("""async version=>chrome.runtime.sendNativeMessage('com.daily233.tide',{action:'install',version})""",version)
             assert reply=={"version":version},reply
             print("Chrome native messaging verified")
+            # Simulate only the API outage. Follow the real GitHub release
+            # redirects and parse the live checksums inside the MV3 worker.
+            fallback = sw.evaluate("""async () => {
+                const original = self.fetch;
+                self.fetch = (url, options) => url === releaseAPI
+                    ? Promise.resolve(new Response(null, {status:403}))
+                    : original(url, options);
+                try { return await releaseVersion(); }
+                finally { self.fetch = original; }
+            }""")
+            assert fallback and len(fallback.split(".")) == 3, fallback
+            print("GitHub 403 fallback verified", fallback, flush=True)
             # Verify the actual content script, worker and toolbar popup together.
             fixture=ctx.new_page()
             fixture.set_default_timeout(8000)

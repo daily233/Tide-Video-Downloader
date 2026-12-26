@@ -14,6 +14,7 @@ let managed = true,
   reloads = 0,
   installs = 0;
 const env = vm.createContext({
+  URL,
   chain: Promise.resolve(),
   AbortSignal,
   setTimeout,
@@ -89,5 +90,54 @@ vm.runInContext(fs.readFileSync("Tide/updates.js", "utf8"), env);
   await env.runUpdate(true);
   assert.equal(data.updateStatus.state, "error");
   assert.equal(installs, 1);
+  const sums = "a".repeat(64) + "  Tide-Video-Downloader-2.3.1-Chrome.zip\r\n";
+  let apiStatus = 403,
+    contents = sums,
+    host = "release-assets.githubusercontent.com";
+  const mock = env.fetch;
+  env.fetch = async (url, options) => {
+    if (url === "installed.json") return mock(url);
+    assert.equal(options.credentials, "omit");
+    if (url.startsWith("https://api.github.com/")) {
+      if (!apiStatus) throw TypeError("Failed to fetch");
+      return { ok: false, status: apiStatus };
+    }
+    assert.equal(
+      url,
+      "https://github.com/daily233/Tide-Video-Downloader/releases/latest/download/SHA256SUMS.txt",
+    );
+    return {
+      ok: true,
+      url: "https://" + host + "/asset",
+      headers: { get: () => String(contents.length) },
+      text: async () => contents,
+    };
+  };
+  tag_name = "v2.3.1";
+  await env.runUpdate(true);
+  assert.equal(data.updateStatus.state, "installed");
+  assert.equal(installs, 2);
+  managed = false;
+  for (apiStatus of [0, 429, 503]) {
+    await env.runUpdate(true);
+    assert.equal(data.updateStatus.latest, "2.3.1");
+    assert.equal(data.updateStatus.state, "available");
+  }
+  apiStatus = 403;
+  for (contents of [
+    "",
+    sums + sums,
+    sums.replace("2.3.1", "2.3.1-alpha"),
+    "not a release",
+  ]) {
+    await env.runUpdate(true);
+    assert.equal(data.updateStatus.state, "error");
+    assert.match(data.updateStatus.message, /403/);
+  }
+  contents = sums;
+  host = "example.org";
+  await env.runUpdate(true);
+  assert.equal(data.updateStatus.state, "error");
+  assert.equal(installs, 2);
   console.log("Update scheduler and native messaging tests passed");
 })();

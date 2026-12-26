@@ -27,19 +27,20 @@ const (
 )
 
 var versionRE = regexp.MustCompile(`^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$`)
+var checksumRE = regexp.MustCompile("^[a-f0-9]{64}$")
 var filenameRE = regexp.MustCompile(`^(vendor/)?[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(js|mjs|html|css|png|json|txt|md)$`)
 var badPackage = errors.New("更新包校验失败，未安装")
-var badNetwork = errors.New("无法获取 GitHub 正式版，请稍后重试")
+var badNetwork = errors.New("无法读取 GitHub 发布附件，请检查网络或打开 GitHub 发布页")
 var badInstall = errors.New("无法更新扩展目录，请检查文件占用或使用安装助手")
 var client = &http.Client{Timeout: 35 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-	h := req.URL.Hostname()
-	if len(via) > 5 || req.URL.Scheme != "https" || !(h == "github.com" || strings.HasSuffix(h, ".githubusercontent.com")) {
+	h := req.URL.Host
+	if len(via) > 5 || req.URL.Scheme != "https" || !(h == "github.com" || h == "release-assets.githubusercontent.com" || h == "objects.githubusercontent.com") {
 		return badNetwork
 	}
 	return nil
 }}
 
-func fetch(url string, limit int64) ([]byte, error) {
+func fetch(url string, limit int64, requireLength bool) ([]byte, error) {
 	res, err := client.Get(url)
 	if err != nil {
 		return nil, badNetwork
@@ -48,8 +49,11 @@ func fetch(url string, limit int64) ([]byte, error) {
 	if res.StatusCode != 200 {
 		return nil, badNetwork
 	}
+	if res.ContentLength > limit || (requireLength && res.ContentLength <= 0) {
+		return nil, badPackage
+	}
 	b, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
-	if err != nil || int64(len(b)) > limit {
+	if err != nil || int64(len(b)) > limit || (requireLength && int64(len(b)) != res.ContentLength) {
 		return nil, badNetwork
 	}
 	return b, nil
@@ -65,34 +69,66 @@ type release struct {
 	}
 }
 
-func getPackage(version string) ([]byte, error) {
-	raw, err := fetch("https://api.github.com/repos/"+repo+"/releases/latest", 2<<20)
+// Resolve metadata independently of the extension. The fallback always reads
+// the latest release, never a checksum or URL supplied by a caller.
+func packageInfo(version, name string) (string, int, error) {
+	raw, err := fetch("https://api.github.com/repos/"+repo+"/releases/latest", 2<<20, false)
+	if errors.Is(err, badNetwork) {
+		sums, err := fetch("https://github.com/"+repo+"/releases/latest/download/SHA256SUMS.txt", 8192, false)
+		if err != nil {
+			return "", 0, err
+		}
+		var digest string
+		for _, line := range strings.Split(strings.ReplaceAll(string(sums), "\r\n", "\n"), "\n") {
+			if !strings.HasSuffix(line, "-Chrome.zip") {
+				continue
+			}
+			hash, file, ok := strings.Cut(line, "  ")
+			if !ok || file != name || digest != "" || !checksumRE.MatchString(hash) {
+				return "", 0, badPackage
+			}
+			digest = "sha256:" + hash
+		}
+		if digest == "" {
+			return "", 0, badPackage
+		}
+		// Check the attachment's Content-Length when no API size is available.
+		return digest, 0, nil
+	}
 	if err != nil {
-		return nil, err
+		return "", 0, err
 	}
 	var r release
 	if json.Unmarshal(raw, &r) != nil || r.Draft || r.Prerelease || r.Tag != "v"+version {
+		return "", 0, badPackage
+	}
+	for _, a := range r.Assets {
+		if a.Name == name && a.Size > 0 && a.Size <= maxZip && len(a.Digest) == 71 {
+			return a.Digest, a.Size, nil
+		}
+	}
+	return "", 0, badPackage
+}
+
+func getPackage(version string) ([]byte, error) {
+	if !versionRE.MatchString(version) {
 		return nil, badPackage
 	}
 	name := "Tide-Video-Downloader-" + version + "-Chrome.zip"
-	for _, a := range r.Assets {
-		if a.Name != name {
-			continue
-		}
-		if a.Size > maxZip || a.Size <= 0 || len(a.Digest) != 71 {
-			return nil, badPackage
-		}
-		b, err := fetch("https://github.com/"+repo+"/releases/download/v"+version+"/"+name, maxZip)
-		if err != nil {
-			return nil, err
-		}
-		if len(b) != a.Size || fmt.Sprintf("sha256:%x", sha256.Sum256(b)) != a.Digest {
-			return nil, badPackage
-		}
-		return b, nil
+	digest, size, err := packageInfo(version, name)
+	if err != nil {
+		return nil, err
 	}
-	return nil, badPackage
+	b, err := fetch("https://github.com/"+repo+"/releases/download/v"+version+"/"+name, maxZip, size == 0)
+	if err != nil {
+		return nil, err
+	}
+	if (size != 0 && len(b) != size) || fmt.Sprintf("sha256:%x", sha256.Sum256(b)) != digest {
+		return nil, badPackage
+	}
+	return b, nil
 }
+
 func newer(next, old string) bool {
 	if !versionRE.MatchString(next) || !versionRE.MatchString(old) {
 		return false
